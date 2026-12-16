@@ -1,0 +1,55 @@
+[tools]
+python = "3.14.5"
+uv = "latest"
+
+[tasks.setup]
+description = "Create or update the uv development environment."
+run = "uv sync"
+
+[tasks."deps:upgrade"]
+description = "Upgrade locked dependencies and sync the uv environment."
+run = "uv lock --upgrade && uv sync"
+
+[tasks.test]
+description = "Run the test suite."
+run = "uv run pytest"
+
+[tasks.patch]
+description = "Gets a patch file for a PR."
+usage = '''
+arg "<number>" help="The pull request number."
+'''
+run = [
+  'gh pr diff {{usage.number}} --repo rewardone/homeassistant-culligan-water-softener --patch > homeassistant-culligan-water-softener-pr-{{usage.number}}.local.patch',
+  'git fetch upstream refs/pull/{{usage.number}}/head',
+  'git am --3way homeassistant-culligan-water-softener-pr-{{usage.number}}.local.patch',
+  # git am --retry --3way
+  # git commit --amend --reset-author --no-edit
+]
+
+[tasks."sync:upstream"]
+description = "Rebase the fork's default branch onto upstream and push."
+dir = "{{config_root}}"
+env.UPSTREAM = "https://github.com/rewardone/homeassistant-culligan-water-softener"
+run = '''#!/usr/bin/env bash
+set -euo pipefail
+
+before=$(git rev-parse -q --verify refs/stash || true)
+git stash push --include-untracked -m "before syncing upstream"
+after=$(git rev-parse -q --verify refs/stash || true)
+stashed=false
+[[ "$after" != "$before" ]] && stashed=true
+
+git remote get-url upstream >/dev/null 2>&1 || git remote add upstream {{env.UPSTREAM}}
+git fetch origin
+git fetch upstream
+git remote set-head origin --auto
+git remote set-head upstream --auto
+origin_default=$(git symbolic-ref --short refs/remotes/origin/HEAD)
+branch=${origin_default#origin/}
+upstream_default=$(git symbolic-ref --short refs/remotes/upstream/HEAD)
+git switch "$branch"
+git rebase "$upstream_default"
+git push --force-with-lease origin "$branch"
+if $stashed; then git stash pop; fi
+'''

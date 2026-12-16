@@ -1,0 +1,8 @@
+{
+  "profiles": [
+    "github",
+    "python",
+    "utils"
+  ],
+  "required": []
+}
