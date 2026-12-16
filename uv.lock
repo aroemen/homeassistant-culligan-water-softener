@@ -311,16 +311,16 @@ wheels = [
 
 [[package]]
 name = "ayla-iot-unofficial"
-version = "1.4.8"
+version = "1.5.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiohttp" },
     { name = "requests" },
     { name = "ujson" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/7f/42/f27b99282034991cfeaccc3caabee709581e20cc69c3292c2fe1a56f39d6/ayla_iot_unofficial-1.4.8.tar.gz", hash = "sha256:98d26888305b42dd945b4d3430753298daabbb3472f64bf3ba695feb5e6d02b0", size = 20136, upload-time = "2025-03-24T01:36:24.168Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/d2/2d/9d767d7bf821f5f49ff34ca35bc1d7ad385650b50120ab800f38e76647b1/ayla_iot_unofficial-1.5.2.tar.gz", hash = "sha256:eab4447aa9cbbf6a4cfbba11154bb5dc3f69dea76cddbf8419979e774c76e8fb", size = 20822, upload-time = "2026-08-22T17:50:49.499Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/96/8c/74a28283cba2a9b47ea74ef8f71922fdc3069c6fb20b62b1cb18575d8c15/ayla_iot_unofficial-1.4.8-py3-none-any.whl", hash = "sha256:581b7cdbca94af5cc6fc61b64fc5e6b924fc2d543d865d14b78e9fa40bc48535", size = 20491, upload-time = "2025-03-24T01:36:22.963Z" },
+    { url = "https://files.pythonhosted.org/packages/4d/68/6a163eb4e322dbb1c6537915017377796e626378053c165004c19af55a76/ayla_iot_unofficial-1.5.2-py3-none-any.whl", hash = "sha256:60d56670e01ea9d8d6566d9d5099efcf994f3cc2dbfab00f21788b66f264ffba", size = 20927, upload-time = "2026-08-22T17:50:48.249Z" },
 ]
 
 [[package]]
@@ -1031,7 +1031,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "ayla-iot-unofficial", specifier = "==1.4.8" },
+    { name = "ayla-iot-unofficial", specifier = "==1.5.2" },
     { name = "culligan", specifier = "==1.1.8" },
     { name = "homeassistant", specifier = "==2026.12.2" },
 ]
