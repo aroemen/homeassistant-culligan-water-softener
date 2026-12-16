@@ -1,0 +1,122 @@
+[tools]
+python = "3.14.5"
+uv = "latest"
+
+[tasks.setup]
+description = "Create or update the uv development environment."
+run = "uv sync"
+
+[tasks."deps:upgrade"]
+description = "Upgrade locked dependencies and sync the uv environment."
+run = "uv lock --upgrade && uv sync"
+
+[tasks.test]
+description = "Run the test suite."
+run = "uv run pytest"
+
+[tasks."pr:merge"]
+description = "Select open pull requests and merge them using rebase."
+quiet = true
+run = '''
+git fetch origin > /dev/null 2>&1
+PR_DATA="$(gh pr list --json 'number,title,headRefName,statusCheckRollup' --limit 100)"
+
+FAILURES="$(jq -r '[.[] | select(
+  any(
+    .statusCheckRollup[]?; (
+      (.conclusion // "") | ascii_upcase
+    ) == "FAILURE"
+  )) | { number, title }
+]' <<< "$PR_DATA")"
+READY="$(jq -r '[
+  .[]
+  | .statusCheckRollup as $checks
+  | select(($checks | length) > 0
+      and all($checks[]; .conclusion == "SUCCESS" or .conclusion == "SKIPPED"))
+  | { number, title, headRefName }
+]' <<< "$PR_DATA")"
+  # | "\(.number) | \(.title) (\(.headRefName))"
+IN_PROGRESS="$(jq -r --argjson failures "$FAILURES" --argjson passing "$READY" '[
+  .[] | . as $pr
+  | select(
+      (($failures | map(.number) | index($pr.number)) == null) and
+      (($passing | map(.number) | index($pr.number)) == null)
+    )
+  | { number, title }
+]' <<< "$PR_DATA")"
+if [ "$READY" == "[]" ]; then
+  jq -r '"In Progress: \(length)", (.[] | "  \(.number): \(.title)")' <<< "$IN_PROGRESS"
+  jq -r '"Failures: \(length)", (.[] | "  \(.number): \(.title)")' <<< "$FAILURES"
+  echo "Ready to Merge: 0"
+  exit 0
+fi
+
+HEADER=$(
+  jq -r '"In Progress: \(length)", (.[] | "  \(.number): \(.title)")' <<< "$IN_PROGRESS";
+  jq -r '"Failures: \(length)", (.[] | "  \(.number): \(.title)")' <<< "$FAILURES";
+  jq -r '"Ready: \(length)"' <<< "$READY"
+)
+SELECTION="$(echo $READY \
+  | jq -r '.[] | "\(.number) | \(.title)"' \
+  | gum choose --no-limit --selected="*" --header="$HEADER" \
+)"
+if [ -z "$SELECTION" ]; then
+  jq -r '"In Progress: \(length)", (.[] | "  \(.number): \(.title)")' <<< "$IN_PROGRESS"
+  jq -r '"Failures: \(length)", (.[] | "  \(.number): \(.title)")' <<< "$FAILURES"
+  echo "No passing MRs were selected"
+  exit 0
+fi
+
+jq -r '"In Progress: \(length)", (.[] | "  \(.number): \(.title)")' <<< "$IN_PROGRESS"
+jq -r '"Failures: \(length)", (.[] | "  \(.number): \(.title)")' <<< "$FAILURES"
+jq -r '"Ready: \(length)"' <<< "$READY"
+while IFS= read -r SELECTION; do
+  PR_NUMBER="${SELECTION%%|*}"
+  PR_NUMBER="$(printf '%s' "$PR_NUMBER" | tr -d '[:space:]')"
+  if [ -z "$PR_NUMBER" ]; then continue; fi
+  if ! gh pr merge "$PR_NUMBER" --rebase --delete-branch; then
+    printf 'Failed to merge PR: %s\n' "$SELECTION" >&2
+  fi
+done <<< "$SELECTION"
+git pull > /dev/null 2>&1
+'''
+
+[tasks.patch]
+description = "Gets a patch file for a PR."
+usage = '''
+arg "<number>" help="The pull request number."
+'''
+run = [
+  'gh pr diff {{usage.number}} --repo rewardone/homeassistant-culligan-water-softener --patch > homeassistant-culligan-water-softener-pr-{{usage.number}}.local.patch',
+  'git fetch upstream refs/pull/{{usage.number}}/head',
+  'git am --3way homeassistant-culligan-water-softener-pr-{{usage.number}}.local.patch',
+  # git am --retry --3way
+  # git commit --amend --reset-author --no-edit
+]
+
+[tasks."sync:upstream"]
+description = "Rebase the fork's default branch onto upstream and push."
+dir = "{{config_root}}"
+env.UPSTREAM = "https://github.com/rewardone/homeassistant-culligan-water-softener"
+run = '''#!/usr/bin/env bash
+set -euo pipefail
+
+before=$(git rev-parse -q --verify refs/stash || true)
+git stash push --include-untracked -m "before syncing upstream"
+after=$(git rev-parse -q --verify refs/stash || true)
+stashed=false
+[[ "$after" != "$before" ]] && stashed=true
+
+git remote get-url upstream >/dev/null 2>&1 || git remote add upstream {{env.UPSTREAM}}
+git fetch origin
+git fetch upstream
+git remote set-head origin --auto
+git remote set-head upstream --auto
+origin_default=$(git symbolic-ref --short refs/remotes/origin/HEAD)
+branch=${origin_default#origin/}
+upstream_default=$(git symbolic-ref --short refs/remotes/upstream/HEAD)
+git switch "$branch"
+git rebase "$upstream_default"
+git push --force-with-lease origin "$branch"
+if $stashed; then git stash pop; fi
+'''
