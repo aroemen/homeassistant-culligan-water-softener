@@ -39,14 +39,8 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
     """Initialize via UI --- IF --- async_setup is not defined"""
     LOGGER.debug("__init__ async_setup_entry from")
 
-    # config entry object contains: data, options, unique_id, source, state, update_listeners, and more
-    # data contains the data property from the config_flow
-    #    UI is configured to return:
-    #       data.user_info (UI entry data just in case re-auth is needed)
-    #       data.instance (title, devices, dsn[0], culligan_api)
+    # Config entry data contains the user's credentials; do not log it.
     LOGGER.debug("title %s", config_entry.title)
-    LOGGER.debug("data %s", config_entry.data)
-    LOGGER.debug("options %s", config_entry.options)
     LOGGER.debug("unique_id %s", config_entry.unique_id) # set to DSN
     LOGGER.debug("source %s", config_entry.source)
 

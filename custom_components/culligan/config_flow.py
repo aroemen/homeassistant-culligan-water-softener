@@ -101,18 +101,17 @@ async def validate_input(
             await culligan.async_sign_in()
             culligan.Ayla = culligan.get_ayla_api()
     except (asyncio.TimeoutError, aiohttp.ClientError, TypeError) as error:
-        LOGGER.error(error)
+        LOGGER.error("Unable to connect to Culligan services")
         raise CannotConnect(
             "Unable to connect to Culligan services.  Check your region settings."
         ) from error
     except CulliganAuthError as error:
-        LOGGER.error(error)
+        LOGGER.error("Culligan authentication failed")
         raise InvalidAuth(
             "Username or password incorrect.  Please check your credentials."
         ) from error
     except Exception as error:
-        LOGGER.exception("Unexpected exception")
-        LOGGER.error(error)
+        LOGGER.error("Unexpected error validating Culligan credentials")
         raise UnknownAuth(
             "An unknown error occurred. Check your region settings and open an issue on Github if the issue persists."
         ) from error
@@ -311,7 +310,7 @@ class CulliganOptionsFlowHandler(config_entries.OptionsFlow):
         self._errors = {}
 
         if user_input is not None:
-            LOGGER.debug("Options flow user_input: %s", user_input)
+            LOGGER.debug("Options flow input received")
             # value of data will be set on the options property of our config_entry
 
             # thanks to: https://community.home-assistant.io/t/config-flow-how-to-update-an-existing-entity/522442/7
